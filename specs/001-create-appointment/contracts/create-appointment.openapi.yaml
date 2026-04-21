@@ -1,0 +1,126 @@
+openapi: 3.0.3
+info:
+  title: Create Appointment API
+  version: 1.0.0
+paths:
+  /appointments:
+    post:
+      summary: Create an appointment for a professional
+      operationId: createAppointment
+      tags:
+        - Appointments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAppointmentRequest'
+            examples:
+              valid:
+                value:
+                  professionalId: "9f7d13d9-3a6d-48c2-9b7b-7c91f7b7f8c1"
+                  startDateTime: "2026-05-04T09:00:00"
+                  durationMinutes: 30
+      responses:
+        '201':
+          description: Appointment created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateAppointmentResponse'
+        '400':
+          description: Request failed validation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '404':
+          description: Professional was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Professional already has an active appointment during the requested time
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    CreateAppointmentRequest:
+      type: object
+      required:
+        - professionalId
+        - startDateTime
+        - durationMinutes
+      properties:
+        professionalId:
+          type: string
+          format: uuid
+        startDateTime:
+          type: string
+          format: date-time
+          description: Appointment start in the professional's local timezone.
+        durationMinutes:
+          type: integer
+          enum: [30, 60, 120]
+    CreateAppointmentResponse:
+      type: object
+      required:
+        - appointmentId
+        - professionalId
+        - startDateTime
+        - endDateTime
+        - durationMinutes
+        - status
+      properties:
+        appointmentId:
+          type: string
+          format: uuid
+        professionalId:
+          type: string
+          format: uuid
+        startDateTime:
+          type: string
+          format: date-time
+        endDateTime:
+          type: string
+          format: date-time
+        durationMinutes:
+          type: integer
+          enum: [30, 60, 120]
+        status:
+          type: string
+          enum: [Active]
+    ValidationErrorResponse:
+      type: object
+      required:
+        - message
+        - errors
+      properties:
+        message:
+          type: string
+          example: "The appointment request is invalid."
+        errors:
+          type: array
+          items:
+            type: object
+            required:
+              - field
+              - message
+            properties:
+              field:
+                type: string
+                example: "durationMinutes"
+              message:
+                type: string
+                example: "Duration must be 30, 60, or 120 minutes."
+    ErrorResponse:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          example: "The professional already has an active appointment during the requested time."
